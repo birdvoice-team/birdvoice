@@ -1,0 +1,186 @@
+[
+  {
+    "id": "01-Bambusicola-1",
+    "file": "audio/01-Bambusicola-1.wav",
+    "species": "Bambusicola",
+    "seconds": 22.0,
+    "size_mb": 1.94,
+    "seen_in_training": false
+  },
+  {
+    "id": "01-Bambusicola-2",
+    "file": "audio/01-Bambusicola-2.wav",
+    "species": "Bambusicola",
+    "seconds": 11.5,
+    "size_mb": 2.02,
+    "seen_in_training": false
+  },
+  {
+    "id": "02-Brachypteryx-1",
+    "file": "audio/02-Brachypteryx-1.wav",
+    "species": "Brachypteryx",
+    "seconds": 15.1,
+    "size_mb": 2.66,
+    "seen_in_training": false
+  },
+  {
+    "id": "02-Brachypteryx-2",
+    "file": "audio/02-Brachypteryx-2.wav",
+    "species": "Brachypteryx",
+    "seconds": 28.5,
+    "size_mb": 2.74,
+    "seen_in_training": false
+  },
+  {
+    "id": "03-Fulvetta-1",
+    "file": "audio/03-Fulvetta-1.wav",
+    "species": "Fulvetta",
+    "seconds": 22.9,
+    "size_mb": 2.2,
+    "seen_in_training": false
+  },
+  {
+    "id": "03-Fulvetta-2",
+    "file": "audio/03-Fulvetta-2.wav",
+    "species": "Fulvetta",
+    "seconds": 24.1,
+    "size_mb": 2.12,
+    "seen_in_training": false
+  },
+  {
+    "id": "04-Gallinula-1",
+    "file": "audio/04-Gallinula-1.wav",
+    "species": "Gallinula",
+    "seconds": 10.4,
+    "size_mb": 1.99,
+    "seen_in_training": true
+  },
+  {
+    "id": "05-Gracupica-1",
+    "file": "audio/05-Gracupica-1.wav",
+    "species": "Gracupica",
+    "seconds": 15.6,
+    "size_mb": 3.0,
+    "seen_in_training": false
+  },
+  {
+    "id": "05-Gracupica-2",
+    "file": "audio/05-Gracupica-2.wav",
+    "species": "Gracupica",
+    "seconds": 15.4,
+    "size_mb": 2.95,
+    "seen_in_training": false
+  },
+  {
+    "id": "06-Ianthocincla-1",
+    "file": "audio/06-Ianthocincla-1.wav",
+    "species": "Ianthocincla",
+    "seconds": 13.9,
+    "size_mb": 1.23,
+    "seen_in_training": false
+  },
+  {
+    "id": "06-Ianthocincla-2",
+    "file": "audio/06-Ianthocincla-2.wav",
+    "species": "Ianthocincla",
+    "seconds": 13.2,
+    "size_mb": 1.27,
+    "seen_in_training": false
+  },
+  {
+    "id": "07-Muscicapa-1",
+    "file": "audio/07-Muscicapa-1.wav",
+    "species": "Muscicapa",
+    "seconds": 16.5,
+    "size_mb": 1.58,
+    "seen_in_training": false
+  },
+  {
+    "id": "07-Muscicapa-2",
+    "file": "audio/07-Muscicapa-2.wav",
+    "species": "Muscicapa",
+    "seconds": 10.8,
+    "size_mb": 2.08,
+    "seen_in_training": true
+  },
+  {
+    "id": "08-Niltava-1",
+    "file": "audio/08-Niltava-1.wav",
+    "species": "Niltava",
+    "seconds": 16.0,
+    "size_mb": 1.41,
+    "seen_in_training": false
+  },
+  {
+    "id": "08-Niltava-2",
+    "file": "audio/08-Niltava-2.wav",
+    "species": "Niltava",
+    "seconds": 15.4,
+    "size_mb": 1.47,
+    "seen_in_training": false
+  },
+  {
+    "id": "09-Orthotomus-1",
+    "file": "audio/09-Orthotomus-1.wav",
+    "species": "Orthotomus",
+    "seconds": 10.3,
+    "size_mb": 1.82,
+    "seen_in_training": false
+  },
+  {
+    "id": "09-Orthotomus-2",
+    "file": "audio/09-Orthotomus-2.wav",
+    "species": "Orthotomus",
+    "seconds": 10.0,
+    "size_mb": 1.77,
+    "seen_in_training": false
+  },
+  {
+    "id": "10-Rhopophilus-1",
+    "file": "audio/10-Rhopophilus-1.wav",
+    "species": "Rhopophilus",
+    "seconds": 17.7,
+    "size_mb": 1.56,
+    "seen_in_training": true
+  },
+  {
+    "id": "10-Rhopophilus-2",
+    "file": "audio/10-Rhopophilus-2.wav",
+    "species": "Rhopophilus",
+    "seconds": 23.2,
+    "size_mb": 2.04,
+    "seen_in_training": true
+  },
+  {
+    "id": "11-Urosphena-1",
+    "file": "audio/11-Urosphena-1.wav",
+    "species": "Urosphena",
+    "seconds": 14.8,
+    "size_mb": 1.31,
+    "seen_in_training": true
+  },
+  {
+    "id": "11-Urosphena-2",
+    "file": "audio/11-Urosphena-2.wav",
+    "species": "Urosphena",
+    "seconds": 13.0,
+    "size_mb": 1.25,
+    "seen_in_training": true
+  },
+  {
+    "id": "12-Yuhina-1",
+    "file": "audio/12-Yuhina-1.wav",
+    "species": "Yuhina",
+    "seconds": 24.1,
+    "size_mb": 2.31,
+    "seen_in_training": false
+  },
+  {
+    "id": "12-Yuhina-2",
+    "file": "audio/12-Yuhina-2.wav",
+    "species": "Yuhina",
+    "seconds": 12.1,
+    "size_mb": 2.14,
+    "seen_in_training": false
+  }
+]

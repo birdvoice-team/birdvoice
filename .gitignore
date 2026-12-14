@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+_site/
+/data/
+/demo/demo_output/
+.DS_Store
+Thumbs.db
+*.log

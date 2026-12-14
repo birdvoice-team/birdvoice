@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Птицы по голосу — демо нейросети</title>
+<meta name="description" content="Учебный проект: свёрточная нейросеть определяет род птицы по аудиозаписи. Спектрограммы, вероятности по времени и честные результаты.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1020'/%3E%3Cpath d='M14 36c9-3 13-12 22-14 7-2 12 2 14 7-5 1-8 3-11 7-4 6-10 10-19 10 2-3 2-6-6-10z' fill='%236ee7b7'/%3E%3Ccircle cx='43' cy='30' r='1.8' fill='%230e1020'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" aria-label="Птицы по голосу — наверх">
+      <span class="brand-mark" aria-hidden="true">◈</span>
+      <span>Птицы по голосу</span>
+    </a>
+    <nav class="nav" aria-label="Основная навигация">
+      <a href="#demo">Демо</a>
+      <a href="#how">Как работает</a>
+      <a href="#results">Результаты</a>
+      <a href="#docs">Документация</a>
+      <a class="nav-ext" href="https://github.com/birdvoice-team/birdvoice" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <div class="eyebrow">Учебный проект по машинному обучению</div>
+      <h1>Компьютер слушает<br><span>песню птицы</span></h1>
+      <p class="lead">Запись превращается в мел-спектрограмму, а свёрточная нейросеть
+        показывает, какой род птицы поёт — с вероятностями и по секундам записи.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#demo">Послушать демо</a>
+        <a class="btn ghost" href="#how">Как это устроено</a>
+      </div>
+      <dl class="hero-facts">
+        <div><dt>12</dt><dd>родов птиц</dd></div>
+        <div><dt>23</dt><dd>записи в демо</dd></div>
+        <div><dt>242 156</dt><dd>параметров сети</dd></div>
+        <div><dt>~0,2 с</dt><dd>на запись</dd></div>
+      </dl>
+    </div>
+    <div class="hero-visual">
+      <figure class="spec-card">
+        <img src="spectrograms/03-Fulvetta-1.png" alt="Пример мел-спектрограммы записи птицы" width="1100" height="320">
+        <figcaption>
+          <span>Так нейросеть «видит» звук</span>
+          <span class="cap-axis">время → · частота ↑ · яркость = громкость</span>
+        </figcaption>
+      </figure>
+      <div class="float-chip chip-a"><span class="dot"></span> CNN · 4 свёрточных блока</div>
+      <div class="float-chip chip-b">64 мела × 312 кадров = 5 секунд</div>
+    </div>
+  </section>
+
+  <section id="demo" class="section wrap">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Живое демо</div>
+        <h2>Послушайте запись и реакцию модели</h2>
+      </div>
+      <p class="section-note">Вероятности пересчитываются каждую секунду по скользящему окну в 5 секунд.
+        Жёлтым отмечен правильный род — сразу видно, где модель ошибается.</p>
+    </div>
+
+    <div class="app-shell">
+      <aside class="clips-panel" aria-label="Список записей">
+        <div class="panel-head">
+          <span>Записи</span>
+          <span class="count" id="clipCount">—</span>
+        </div>
+        <p class="panel-hint">Выберите запись — она заиграет, а модель начнёт отвечать.</p>
+        <div class="clip-list" id="clipList"></div>
+      </aside>
+
+      <div class="demo-main">
+        <div class="demo-top">
+          <div>
+            <div class="demo-title-row">
+              <h3 id="clipTitle">Загрузка…</h3>
+              <span class="pill" id="seenPill"></span>
+            </div>
+            <div class="demo-sub" id="clipTruth"></div>
+          </div>
+          <button class="btn small ghost" id="randomBtn" type="button">Случайная запись</button>
+        </div>
+
+        <div class="screen-wrap">
+          <div class="screen" id="screen">
+            <img id="specImg" alt="Мел-спектрограмма записи" src="" width="1100" height="320">
+            <div class="playhead" id="playhead"></div>
+          </div>
+          <div class="axis"><span>0 с</span><span>время →</span><span id="durLabel">—</span></div>
+          <div class="player">
+            <button class="play-btn" id="playBtn" type="button" aria-label="Слушать">▶</button>
+            <div class="player-body">
+              <input class="seek" id="seek" type="range" min="0" max="100" step="0.05" value="0" aria-label="Перемотка">
+              <div class="time-row"><span id="timeCur">0:00</span><span id="timeDur">0:00</span></div>
+            </div>
+            <audio id="audio" preload="metadata"></audio>
+          </div>
+        </div>
+
+        <div class="live-grid">
+          <div class="card verdict-card">
+            <div class="card-kicker">Что модель слышит прямо сейчас</div>
+            <div class="verdict" id="verdict">—</div>
+            <div class="verdict-sub" id="verdictSub">нажмите «Слушать»</div>
+            <div class="strip" id="strip" aria-label="История ответов по окнам"></div>
+            <div class="strip-legend"><span>начало</span><span id="windowLabel">окно —</span><span>конец</span></div>
+          </div>
+          <div class="card top-card">
+            <div class="card-kicker">Топ-5 родов</div>
+            <div class="rows" id="rows"></div>
+          </div>
+        </div>
+        <p class="demo-foot">Ответ модели — вероятность, а не приговор. Модель обучена всего на 12 записях
+          на род, поэтому часть ответов неверна; это честно видно на этой странице.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="section wrap">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Пайплайн</div>
+        <h2>От звука до ответа — четыре шага</h2>
+      </div>
+    </div>
+    <div class="steps">
+      <article class="step">
+        <div class="step-num">01</div>
+        <h3>Запись</h3>
+        <p>WAV приводится к 32 кГц и моно. Длинная запись не подаётся в сеть целиком —
+          она режется на окна по 5 секунд.</p>
+        <div class="step-tag">audio → 32 000 Гц</div>
+      </article>
+      <article class="step">
+        <div class="step-num">02</div>
+        <h3>Мел-спектрограмма</h3>
+        <p>Короткие кадры по 1024 отсчёта, окно Ханна, БПФ, 64 треугольных фильтра на мел-шкале
+          и логарифм в децибелах.</p>
+        <div class="step-tag">64 мела × 312 кадров</div>
+      </article>
+      <article class="step">
+        <div class="step-num">03</div>
+        <h3>Свёрточная сеть</h3>
+        <p>Четыре блока Conv 3×3 → BatchNorm → ReLU → MaxPool, затем Global Average Pooling,
+          Dropout 0,3 и линейный слой на 12 родов.</p>
+        <div class="step-tag">242 156 параметров</div>
+      </article>
+      <article class="step">
+        <div class="step-num">04</div>
+        <h3>Ответ и таймлайн</h3>
+        <p>Softmax даёт вероятности по родам. Окно скользит с шагом 1 секунда, поэтому видно,
+          как модель «передумывает» по ходу записи.</p>
+        <div class="step-tag">топ-3 + вероятности</div>
+      </article>
+    </div>
+
+    <div class="arch">
+      <div class="arch-text">
+        <h3>Почему картинка, а не звук напрямую?</h3>
+        <p>Пять секунд звука — это 160 000 чисел. Сдвиг записи на полсекунды полностью меняет
+          набор чисел, хотя птица та же. На спектрограмме сдвиг становится сдвигом по горизонтали,
+          а локальные узоры — трели, свисты, гармоники — похожи на узоры изображения, которые
+          хорошо ищет CNN.</p>
+        <p>Архитектура намеренно маленькая и обучается с нуля: цель проекта — показать полный
+          цикл «данные → признаки → модель → метрики → сервис», а не использовать готовую модель.</p>
+      </div>
+      <div class="arch-table-wrap">
+        <table class="arch-table">
+          <thead><tr><th>Слой</th><th>Выход</th></tr></thead>
+          <tbody>
+            <tr><td>Вход: спектрограмма</td><td>1 × 64 × 312</td></tr>
+            <tr><td>Блок 1 · 32 фильтра</td><td>32 × 32 × 156</td></tr>
+            <tr><td>Блок 2 · 64 фильтра</td><td>64 × 16 × 78</td></tr>
+            <tr><td>Блок 3 · 128 фильтров</td><td>128 × 8 × 39</td></tr>
+            <tr><td>Блок 4 · 128 фильтров</td><td>128 × 4 × 19</td></tr>
+            <tr><td>Global Average Pooling</td><td>128</td></tr>
+            <tr><td>Dropout 0,3 + Linear</td><td>12</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="results" class="section wrap">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Честные цифры</div>
+        <h2>Что показала проверка</h2>
+      </div>
+      <p class="section-note">Данные маленькие: 12 родов по 12 записей. Обучение шло 40 эпох
+        на 441 окне, проверка — на 36 записях, которых не было в обучении.</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card accent-green">
+        <div class="stat-value" id="statNew">71 %</div>
+        <div class="stat-label">точность по новым записям</div>
+        <div class="stat-detail" id="statNewDetail">12 из 17 · модель их не видела</div>
+      </div>
+      <div class="stat-card accent-yellow">
+        <div class="stat-value" id="statSeen">83 %</div>
+        <div class="stat-label">по знакомым записям</div>
+        <div class="stat-detail" id="statSeenDetail">5 из 6 · были в обучении</div>
+      </div>
+      <div class="stat-card accent-blue">
+        <div class="stat-value">31,5 %</div>
+        <div class="stat-label">по отдельным 5-секундным окнам</div>
+        <div class="stat-detail">случайное угадывание — 8,3 % (1 из 12)</div>
+      </div>
+      <div class="stat-card accent-violet">
+        <div class="stat-value">0,268</div>
+        <div class="stat-label">macro-F1 на валидации</div>
+        <div class="stat-detail">train accuracy к 40-й эпохе — 95 %</div>
+      </div>
+    </div>
+
+    <div class="notes-grid">
+      <div class="card note-card">
+        <h3>Почему 31 %, а не 90 %?</h3>
+        <p>На каждый род пришлось всего 12 записей. Сеть запоминает обучающие файлы почти
+          идеально (95 %), но на новых остаётся около 30 %. Это переобучение — ограничение
+          данных, а не ошибка кода. Лечится в первую очередь увеличением датасета.</p>
+      </div>
+      <div class="card note-card">
+        <h3>Почему по записи 71 %, а по окнам 31 %?</h3>
+        <p>Каждое 5-секундное окно оценивается независимо и может ошибиться. Когда вероятности
+          всех окон записи усредняются, случайные ошибки гасятся. Пользователю показывается
+          именно ответ по записи, а таймлайн показывает, где модель сомневается.</p>
+      </div>
+      <div class="card note-card">
+        <h3>Что важно понимать</h3>
+        <p>В датасете подписаны <b>роды</b>, а не виды. Записи — полевые аудио из Китая
+          (HuggingFace <code>sakei/Bird_audio_in_China</code>, Apache-2.0). Для московских птиц
+          нужен свой датасет и больше записей на класс. Это учебный прототип, а не готовый
+          определитель.</p>
+      </div>
+    </div>
+
+    <div class="errors-block">
+      <div class="errors-head">
+        <h3>Где модель ошибается в демо</h3>
+        <p>Все 23 записи из папки <code>audio/</code>; клик открывает запись в демо.</p>
+      </div>
+      <div class="errors-grid" id="errorsGrid"></div>
+    </div>
+  </section>
+
+  <section id="docs" class="section wrap">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Материалы</div>
+        <h2>Документация и запуск</h2>
+      </div>
+    </div>
+    <div class="docs-grid">
+      <a class="doc-card" href="https://github.com/birdvoice-team/birdvoice" target="_blank" rel="noopener">
+        <div class="doc-icon">⌘</div>
+        <h3>Исходный код на GitHub</h3>
+        <p>Приложение, модель, скрипты обучения и проверки, этот статический сайт.</p>
+        <span class="doc-link">birdvoice-team/birdvoice ↗</span>
+      </a>
+      <a class="doc-card" href="docs/Памятка_по_проекту_птицы.pdf" target="_blank" rel="noopener">
+        <div class="doc-icon">✦</div>
+        <h3>Памятка по проекту</h3>
+        <p>Теория, разбор кода, 20 вопросов к защите, словарь и слабые места.</p>
+        <span class="doc-link">Открыть PDF ↗</span>
+      </a>
+      <a class="doc-card" href="docs/Код_проекта_птицы.pdf" target="_blank" rel="noopener">
+        <div class="doc-icon">‹/›</div>
+        <h3>Код с пояснениями</h3>
+        <p>Все Python-модули, интерфейс и bat-файлы с комментариями и подводными камнями.</p>
+        <span class="doc-link">Открыть PDF ↗</span>
+      </a>
+      <a class="doc-card" href="docs/Презентация_проекта_птицы.pptx" target="_blank" rel="noopener">
+        <div class="doc-icon">▤</div>
+        <h3>Презентация</h3>
+        <p>7 слайдов для защиты: проблема, метод, пайплайн, обучение, результаты, итог.</p>
+        <span class="doc-link">Скачать PPTX ↗</span>
+      </a>
+    </div>
+
+    <div class="run-grid">
+      <div class="card run-card">
+        <h3>Запустить локально</h3>
+        <pre><code>pip install -r requirements.txt
+python app/server.py</code></pre>
+        <p>Откроется <code>http://127.0.0.1:8765</code>. В папке есть готовые 23 записи;
+          свою запись можно положить в <code>audio/</code> или разобрать из консоли:</p>
+        <pre><code>python app/cli.py audio/01-Bambusicola-1.wav</code></pre>
+      </div>
+      <div class="card run-card">
+        <h3>Проверить точность</h3>
+        <pre><code>python check_clips.py</code></pre>
+        <p>Скрипт прогоняет все записи демо и отдельно печатает точность по новым
+          и знакомым записям.</p>
+        <p>Этот сайт статический: предсказания для 23 записей посчитаны заранее
+          скриптом <code>scripts/build_demo.py</code> и лежат в <code>web/data/</code>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>
+      <div class="brand small"><span class="brand-mark">◈</span><span>Птицы по голосу</span></div>
+      <p>Учебный проект по машинному обучению · CNN на мел-спектрограммах</p>
+    </div>
+    <div class="footer-links">
+      <span>Команда:</span>
+      <a href="https://github.com/alligator112" target="_blank" rel="noopener">alligator112</a>
+      <a href="https://github.com/lordofliberianluxemburg" target="_blank" rel="noopener">lordofliberianluxemburg</a>
+      <a href="https://github.com/RandomGitterTHErandomGUY" target="_blank" rel="noopener">RandomGitterTHErandomGUY</a>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

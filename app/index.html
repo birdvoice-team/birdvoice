@@ -1,0 +1,300 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Птицы: нейросеть слушает запись</title>
+<style>
+  :root{
+    --bg:#0e1020; --panel:#171a2e; --panel2:#1e2340;
+    --text:#e8ecff; --muted:#8b93b8; --accent:#6ee7b7; --warn:#fbbf24; --bad:#fb7185;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; height:100vh; display:flex; overflow:hidden;
+    background:var(--bg); color:var(--text);
+    font-family:"Segoe UI",system-ui,sans-serif;
+  }
+  /* ---------- список записей ---------- */
+  aside{
+    width:300px; flex:none; background:var(--panel); border-right:1px solid #262b47;
+    display:flex; flex-direction:column;
+  }
+  aside h1{font-size:15px; margin:16px 16px 4px; letter-spacing:.06em; color:var(--accent)}
+  aside .hint{font-size:11px; color:var(--muted); margin:0 16px 10px}
+  .list{overflow-y:auto; flex:1; padding:0 8px 16px}
+  .clip{
+    padding:9px 10px; border-radius:8px; cursor:pointer; margin-bottom:4px;
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    border:1px solid transparent;
+  }
+  .clip:hover{background:var(--panel2)}
+  .clip.active{background:var(--panel2); border-color:var(--accent)}
+  .clip .name{font-size:13px}
+  .clip .n{font-size:11px; color:var(--muted)}
+  .clip.active .name{color:var(--accent)}
+
+  /* ---------- основная часть ---------- */
+  main{flex:1; display:flex; flex-direction:column; padding:18px 24px; gap:14px; overflow-y:auto}
+  .top{display:flex; justify-content:space-between; align-items:flex-start; gap:20px}
+  .title{font-size:26px; font-weight:600}
+  .truth{font-size:13px; color:var(--muted); margin-top:4px}
+  .truth b{color:var(--warn); font-weight:600}
+  .badge{
+    background:var(--panel2); border-radius:10px; padding:10px 14px; font-size:12px;
+    color:var(--muted); text-align:right; line-height:1.5; flex:none;
+  }
+  .badge b{color:var(--text)}
+
+  .screen{
+    position:relative; border-radius:12px; overflow:hidden; background:#05060d;
+    border:1px solid #262b47;
+  }
+  .screen img{display:block; width:100%; height:auto}
+  .playhead{
+    position:absolute; top:0; bottom:0; width:2px; background:var(--accent);
+    box-shadow:0 0 12px var(--accent); left:0; pointer-events:none;
+  }
+  .axis{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:-8px}
+
+  .controls{display:flex; align-items:center; gap:14px}
+  button{
+    background:var(--accent); color:#05221a; border:0; border-radius:10px;
+    padding:11px 20px; font-size:15px; font-weight:700; cursor:pointer;
+    font-family:inherit;
+  }
+  button:hover{filter:brightness(1.08)}
+  button.ghost{background:transparent; color:var(--text); border:1px solid #3a4166; font-weight:500}
+  audio{height:38px; flex:1; min-width:200px; filter:invert(.9) hue-rotate(180deg)}
+
+  /* ---------- живые вероятности ---------- */
+  .live{display:grid; grid-template-columns:1fr 300px; gap:20px; align-items:start}
+  .card{background:var(--panel); border:1px solid #262b47; border-radius:12px; padding:16px 18px}
+  .card h2{font-size:12px; letter-spacing:.08em; color:var(--muted); margin:0 0 12px; font-weight:600}
+  .verdict{font-size:30px; font-weight:700; line-height:1.1}
+  .verdict small{display:block; font-size:13px; font-weight:400; color:var(--muted); margin-top:6px}
+  .rows{display:flex; flex-direction:column; gap:9px}
+  .row{display:grid; grid-template-columns:110px 1fr 56px; gap:10px; align-items:center; font-size:13px}
+  .row .sp{color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .row .bar{height:9px; background:#0b0d18; border-radius:6px; overflow:hidden}
+  .row .fill{height:100%; width:0%; background:linear-gradient(90deg,#3b6df6,var(--accent)); transition:width .16s linear}
+  .row .p{text-align:right; font-variant-numeric:tabular-nums; color:var(--muted)}
+  .row.top .sp, .row.top .p{color:var(--text); font-weight:600}
+  .row.truth .sp{color:var(--warn)}
+  .strip{display:flex; gap:2px; height:14px; margin-top:12px}
+  .strip div{flex:1; border-radius:2px; background:#232842}
+
+  .note{font-size:12px; color:var(--muted); line-height:1.6}
+  .note b{color:var(--text)}
+</style>
+</head>
+<body>
+<aside>
+  <h1>ЗАПИСИ ПТИЦ</h1>
+  <p class="hint">Выберите запись — она заиграет, а модель начнёт отвечать</p>
+  <div class="list" id="list"></div>
+</aside>
+
+<main>
+  <div class="top">
+    <div>
+      <div class="title" id="title">Выберите запись слева</div>
+      <div class="truth" id="truth"></div>
+    </div>
+    <div class="badge">
+      Модель: CNN на мел-спектрограммах<br>
+      Точность на валидации: <b id="acc">—</b><br>
+      Обучено на 12 таксонах
+    </div>
+  </div>
+
+  <div class="screen" id="screen">
+    <img id="spec" alt="спектрограмма" src="">
+    <div class="playhead" id="playhead"></div>
+  </div>
+  <div class="axis"><span>0 с</span><span>время →</span><span id="dur">—</span></div>
+
+  <div class="controls">
+    <button id="play">▶ Слушать</button>
+    <button class="ghost" id="random">Случайная запись</button>
+    <audio id="audio" preload="auto"></audio>
+  </div>
+
+  <div class="live">
+    <div class="card">
+      <h2>ЧТО МОДЕЛЬ СЛЫШИТ ПРЯМО СЕЙЧАС</h2>
+      <div class="verdict" id="verdict">—<small id="verdictSub">нажмите «Слушать»</small></div>
+      <div class="strip" id="strip"></div>
+    </div>
+    <div class="card">
+      <h2>ТОП-5 ВИДОВ</h2>
+      <div class="rows" id="rows"></div>
+    </div>
+  </div>
+
+  <p class="note">
+    <b>Как читать:</b> полоски — вероятности модели по 12 видам, они пересчитываются
+    каждую секунду по скользящему 5-секундному окну. Полоса под вердиктом —
+    история ответов: цвет меняется, когда модель передумывает.
+    Жёлтым подсвечен вид, который записан на самом деле — так видно, где модель
+    ошибается.
+  </p>
+</main>
+
+<script>
+const el = id => document.getElementById(id);
+let clips = [], current = null, timeline = null, raf = null, lastIdx = -1;
+
+async function init(){
+  const r = await fetch('/api/clips');
+  const d = await r.json();
+  clips = d.clips;
+  if (d.val_acc) el('acc').textContent = Math.round(d.val_acc*100) + '%';
+  renderList();
+  selectClip(clips[Math.floor(Math.random()*clips.length)]);
+}
+
+function renderList(){
+  const box = el('list');
+  box.innerHTML = '';
+  clips.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'clip';
+    div.dataset.id = c.id;
+    const mark = c.seen_in_training ? `<span class="n" title="эта запись была в обучении">уч.</span>` : "";
+    div.innerHTML = `<span class="name">${c.species}</span>
+                     <span class="n">${c.seconds.toFixed(0)} с ${mark}</span>`;
+    div.onclick = () => selectClip(c);
+    box.appendChild(div);
+  });
+}
+
+function markActive(id){
+  document.querySelectorAll('.clip').forEach(d =>
+    d.classList.toggle('active', d.dataset.id === id));
+}
+
+async function selectClip(c){
+  current = c;
+  markActive(c.id);
+  el('title').textContent = c.species;
+  if (c.species === '—') {
+    el('truth').innerHTML = `своя запись · <span style="color:var(--muted)">правильный вид неизвестен</span>`;
+  } else {
+    el('truth').innerHTML = `на записи: <b>${c.species}</b> · файл ${c.id}.wav` +
+      (c.seen_in_training
+        ? ` · <span style="color:#fb7185">эта запись была в обучении</span>`
+        : ` · <span style="color:#6ee7b7">новая запись, модель её не видела</span>`);
+  }
+  el('spec').src = `/api/spectrogram/${c.id}.png`;
+  el('audio').src = `/audio/${c.id}.wav`;
+  el('verdict').innerHTML = '—<small id="verdictSub">загрузка…</small>';
+  el('strip').innerHTML = '';
+  el('rows').innerHTML = '';
+  el('playhead').style.left = '0%';
+  lastIdx = -1;
+
+  const r = await fetch(`/api/timeline/${c.id}`);
+  timeline = await r.json();
+  el('dur').textContent = timeline.duration.toFixed(1) + ' с';
+
+  // полоса истории: по одному делению на окно
+  el('strip').innerHTML = timeline.windows.map(() => '<div></div>').join('');
+
+  // аудио и таймер
+  el('audio').currentTime = 0;
+  el('audio').play().catch(()=>{});
+  el('play').textContent = '❚❚ Пауза';
+  if (!raf) tick();
+}
+
+function speciesColors(n){
+  // стабильные цвета по индексу вида
+  const out = [];
+  for (let i=0;i<n;i++){
+    const h = (i * 360 / n + 200) % 360;
+    out.push(`hsl(${h} 70% 60%)`);
+  }
+  return out;
+}
+
+let colors = null;
+
+function tick(){
+  const a = el('audio');
+  if (timeline){
+    const dur = timeline.duration || 1;
+    const t = Math.min(a.currentTime, dur);
+    el('playhead').style.left = (t / dur * 100) + '%';
+
+    const step = timeline.step;
+    let idx = Math.floor(t / step);
+    idx = Math.max(0, Math.min(timeline.windows.length - 1, idx));
+    if (idx !== lastIdx){
+      lastIdx = idx;
+      paint(idx);
+    }
+  }
+  raf = requestAnimationFrame(tick);
+}
+
+function paint(idx){
+  const w = timeline.windows[idx];
+  const names = timeline.species;
+  if (!colors) colors = speciesColors(names.length);
+
+  // вердикт
+  const best = w.top[0];
+  const known = current.species !== '—';
+  const correct = best.species === current.species;
+  const tail = !known ? '' :
+    (correct ? ' · <span style="color:var(--accent)">совпало с записью</span>'
+             : ` · <span style="color:var(--bad)">на записи ${current.species}</span>`);
+  el('verdict').innerHTML =
+    `${best.species}` +
+    `<small id="verdictSub">уверенность ${(best.prob*100).toFixed(0)}%${tail}</small>`;
+
+  // топ-5
+  const order = w.probs.map((p,i)=>({p,i})).sort((a,b)=>b.p-a.p).slice(0,5);
+  el('rows').innerHTML = order.map((o,k)=>{
+    const nm = names[o.i];
+    const cls = ['row', k===0?'top':'', nm===current.species?'truth':''].join(' ');
+    return `<div class="${cls}">
+      <span class="sp">${nm}</span>
+      <span class="bar"><span class="fill" style="width:${(o.p*100).toFixed(1)}%"></span></span>
+      <span class="p">${(o.p*100).toFixed(0)}%</span></div>`;
+  }).join('');
+
+  // история: красим прошедшие окна по ответу модели
+  const divs = el('strip').children;
+  for (let i=0;i<divs.length;i++){
+    if (i <= idx){
+      const b = timeline.windows[i].top[0];
+      const si = names.indexOf(b.species);
+      divs[i].style.background = colors[si] || '#232842';
+      divs[i].style.opacity = i === idx ? 1 : 0.55;
+    } else {
+      divs[i].style.background = '#232842';
+      divs[i].style.opacity = 1;
+    }
+  }
+}
+
+el('play').onclick = () => {
+  const a = el('audio');
+  if (a.paused){ a.play(); el('play').textContent = '❚❚ Пауза'; }
+  else { a.pause(); el('play').textContent = '▶ Слушать'; }
+};
+
+el('random').onclick = () => {
+  const c = clips[Math.floor(Math.random()*clips.length)];
+  selectClip(c);
+};
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space'){ e.preventDefault(); el('play').click(); }
+});
+
+init();
+</script>
+</body>
+</html>
