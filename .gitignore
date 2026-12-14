@@ -6,6 +6,7 @@ venv/
 _site/
 /data/
 /demo/demo_output/
+.ipynb_checkpoints/
 .DS_Store
 Thumbs.db
 *.log

@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Птицы по голосу — демо нейросети</title>
-<meta name="description" content="Учебный проект: свёрточная нейросеть определяет род птицы по аудиозаписи. Спектрограммы, вероятности по времени и честные результаты.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1020'/%3E%3Cpath d='M14 36c9-3 13-12 22-14 7-2 12 2 14 7-5 1-8 3-11 7-4 6-10 10-19 10 2-3 2-6-6-10z' fill='%236ee7b7'/%3E%3Ccircle cx='43' cy='30' r='1.8' fill='%230e1020'/%3E%3C/svg%3E">
+<meta name="description" content="Учебный проект: свёрточная нейросеть определяет род птицы по аудиозаписи. Модель работает прямо в браузере: загрузите свою запись или послушайте демо.">
+<meta name="theme-color" content="#f5f7fb">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpath d='M14 36c9-3 13-12 22-14 7-2 12 2 14 7-5 1-8 3-11 7-4 6-10 10-19 10 2-3 2-6-6-10z' fill='%23ffffff'/%3E%3Ccircle cx='43' cy='30' r='1.8' fill='%230f766e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,6 +17,7 @@
       <span>Птицы по голосу</span>
     </a>
     <nav class="nav" aria-label="Основная навигация">
+      <a href="#upload">Своя запись</a>
       <a href="#demo">Демо</a>
       <a href="#how">Как работает</a>
       <a href="#results">Результаты</a>
@@ -30,17 +32,18 @@
     <div class="hero-copy">
       <div class="eyebrow">Учебный проект по машинному обучению</div>
       <h1>Компьютер слушает<br><span>песню птицы</span></h1>
-      <p class="lead">Запись превращается в мел-спектрограмму, а свёрточная нейросеть
-        показывает, какой род птицы поёт — с вероятностями и по секундам записи.</p>
+      <p class="lead">Загрузите аудиозапись — модель прямо в браузере превратит её в
+        мел-спектрограмму и покажет, какой род птицы поёт: вероятности, топ-5 и ответ
+        по каждому моменту записи.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="#demo">Послушать демо</a>
-        <a class="btn ghost" href="#how">Как это устроено</a>
+        <a class="btn primary" href="#upload">Проверить свою запись</a>
+        <a class="btn ghost" href="#demo">Послушать демо</a>
       </div>
       <dl class="hero-facts">
         <div><dt>12</dt><dd>родов птиц</dd></div>
         <div><dt>23</dt><dd>записи в демо</dd></div>
         <div><dt>242 156</dt><dd>параметров сети</dd></div>
-        <div><dt>~0,2 с</dt><dd>на запись</dd></div>
+        <div><dt>0</dt><dd>запросов к серверу</dd></div>
       </dl>
     </div>
     <div class="hero-visual">
@@ -51,15 +54,53 @@
           <span class="cap-axis">время → · частота ↑ · яркость = громкость</span>
         </figcaption>
       </figure>
-      <div class="float-chip chip-a"><span class="dot"></span> CNN · 4 свёрточных блока</div>
+      <div class="float-chip chip-a"><span class="dot"></span> ONNX Runtime Web · WASM</div>
       <div class="float-chip chip-b">64 мела × 312 кадров = 5 секунд</div>
+    </div>
+  </section>
+
+  <section id="upload" class="section wrap">
+    <div class="upload-panel">
+      <div class="upload-copy">
+        <div class="eyebrow">Своя запись</div>
+        <h2>Загрузите аудио — модель посчитает сама</h2>
+        <p class="upload-lead">Файл не отправляется на сервер. Мел-спектрограмма считается
+          на JavaScript, а нейросеть BirdCNN запускается в вашем браузере через
+          ONNX Runtime Web (WebAssembly).</p>
+        <ul class="upload-notes">
+          <li><b>Форматы:</b> WAV (PCM) — точно; MP3, OGG, M4A, FLAC и другие — если браузер умеет их декодировать.</li>
+          <li><b>Длина:</b> лучше 5–60 секунд; длинные записи обрабатываются дольше.</li>
+          <li><b>Что вернёт:</b> топ-5 родов, вероятности и таймлайн по секундам.</li>
+          <li><b>Важно:</b> модель знает только 12 родов из датасета. Для незнакомой птицы она всё равно выберет ближайший из известных родов.</li>
+        </ul>
+      </div>
+      <form class="upload-box" id="uploadForm" novalidate>
+        <label class="file-picker" id="filePicker" for="audioFile">
+          <input type="file" id="audioFile" name="audioFile" accept="audio/*,.wav,.mp3,.ogg,.oga,.m4a,.aac,.flac,.webm,.opus">
+          <span class="picker-prompt" id="pickerPrompt">
+            <span class="picker-icon" aria-hidden="true">+</span>
+            <strong>Выберите аудиофайл</strong>
+            <span>или перетащите его сюда · WAV, MP3, OGG, M4A</span>
+          </span>
+          <span class="file-chosen" id="fileChosen" hidden></span>
+        </label>
+        <div class="upload-actions">
+          <button class="btn primary" id="analyzeBtn" type="submit" disabled>Распознать запись</button>
+          <span class="model-status" id="modelStatus" aria-live="polite">Модель загрузится при первом запуске — это займёт несколько секунд.</span>
+        </div>
+        <p class="upload-error" id="uploadError" role="alert" hidden></p>
+        <div class="example-row">
+          <span>Нет файла под рукой?</span>
+          <button type="button" class="link-btn" data-example="01-Bambusicola-1">Попробовать пример: Bambusicola</button>
+        </div>
+      </form>
     </div>
   </section>
 
   <section id="demo" class="section wrap">
     <div class="section-head">
       <div>
-        <div class="eyebrow">Живое демо</div>
+        <div class="eyebrow">Демо</div>
         <h2>Послушайте запись и реакцию модели</h2>
       </div>
       <p class="section-note">Вероятности пересчитываются каждую секунду по скользящему окну в 5 секунд.
@@ -85,13 +126,21 @@
             </div>
             <div class="demo-sub" id="clipTruth"></div>
           </div>
-          <button class="btn small ghost" id="randomBtn" type="button">Случайная запись</button>
+          <div class="demo-actions">
+            <span class="engine-badge" id="engineBadge" title="Предсказание считает ONNX-модель в вашем браузере">● модель в браузере</span>
+            <button class="btn small ghost" id="randomBtn" type="button">Случайная запись</button>
+          </div>
         </div>
 
         <div class="screen-wrap">
           <div class="screen" id="screen">
-            <img id="specImg" alt="Мел-спектрограмма записи" src="" width="1100" height="320">
+            <canvas id="specCanvas" width="1100" height="320" aria-label="Мел-спектрограмма записи"></canvas>
+            <img id="specImg" hidden alt="Мел-спектрограмма записи" width="1100" height="320">
             <div class="playhead" id="playhead"></div>
+            <div class="screen-loader" id="screenLoader">
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="loaderText">Модель слушает запись…</span>
+            </div>
           </div>
           <div class="axis"><span>0 с</span><span>время →</span><span id="durLabel">—</span></div>
           <div class="player">
@@ -118,7 +167,8 @@
           </div>
         </div>
         <p class="demo-foot">Ответ модели — вероятность, а не приговор. Модель обучена всего на 12 записях
-          на род, поэтому часть ответов неверна; это честно видно на этой странице.</p>
+          на род, поэтому часть ответов неверна; это честно видно на этой странице. Для демо-записей
+          и для вашего файла предсказание считается заново в браузере.</p>
       </div>
     </div>
   </section>
@@ -134,30 +184,30 @@
       <article class="step">
         <div class="step-num">01</div>
         <h3>Запись</h3>
-        <p>WAV приводится к 32 кГц и моно. Длинная запись не подаётся в сеть целиком —
-          она режется на окна по 5 секунд.</p>
+        <p>WAV или другой файл декодируется в браузере, приводится к 32 кГц и моно.
+          Длинная запись не подаётся в сеть целиком — она режется на окна по 5 секунд.</p>
         <div class="step-tag">audio → 32 000 Гц</div>
       </article>
       <article class="step">
         <div class="step-num">02</div>
         <h3>Мел-спектрограмма</h3>
         <p>Короткие кадры по 1024 отсчёта, окно Ханна, БПФ, 64 треугольных фильтра на мел-шкале
-          и логарифм в децибелах.</p>
+          и логарифм в децибелах. Всё считается на JavaScript.</p>
         <div class="step-tag">64 мела × 312 кадров</div>
       </article>
       <article class="step">
         <div class="step-num">03</div>
         <h3>Свёрточная сеть</h3>
         <p>Четыре блока Conv 3×3 → BatchNorm → ReLU → MaxPool, затем Global Average Pooling,
-          Dropout 0,3 и линейный слой на 12 родов.</p>
+          Dropout 0,3 и линейный слой на 12 родов. Модель запускается через ONNX Runtime Web.</p>
         <div class="step-tag">242 156 параметров</div>
       </article>
       <article class="step">
         <div class="step-num">04</div>
         <h3>Ответ и таймлайн</h3>
         <p>Softmax даёт вероятности по родам. Окно скользит с шагом 1 секунда, поэтому видно,
-          как модель «передумывает» по ходу записи.</p>
-        <div class="step-tag">топ-3 + вероятности</div>
+          как модель «передумывает» по ходу записи. Данные не покидают браузер.</p>
+        <div class="step-tag">топ-5 + вероятности</div>
       </article>
     </div>
 
@@ -169,7 +219,8 @@
           а локальные узоры — трели, свисты, гармоники — похожи на узоры изображения, которые
           хорошо ищет CNN.</p>
         <p>Архитектура намеренно маленькая и обучается с нуля: цель проекта — показать полный
-          цикл «данные → признаки → модель → метрики → сервис», а не использовать готовую модель.</p>
+          цикл «данные → признаки → модель → метрики → сервис», а не использовать готовую модель.
+          В браузере работает та же самая обученная сеть, что и в Python, — без дообучения.</p>
       </div>
       <div class="arch-table-wrap">
         <table class="arch-table">
@@ -262,7 +313,7 @@
       <a class="doc-card" href="https://github.com/birdvoice-team/birdvoice" target="_blank" rel="noopener">
         <div class="doc-icon">⌘</div>
         <h3>Исходный код на GitHub</h3>
-        <p>Приложение, модель, скрипты обучения и проверки, этот статический сайт.</p>
+        <p>Приложение, модель, скрипты обучения и проверки, этот сайт с инференсом в браузере.</p>
         <span class="doc-link">birdvoice-team/birdvoice ↗</span>
       </a>
       <a class="doc-card" href="docs/Памятка_по_проекту_птицы.pdf" target="_blank" rel="noopener">
@@ -295,13 +346,25 @@ python app/server.py</code></pre>
         <pre><code>python app/cli.py audio/01-Bambusicola-1.wav</code></pre>
       </div>
       <div class="card run-card">
-        <h3>Проверить точность</h3>
+        <h3>Как сайт считает сам</h3>
+        <p>В браузер загружаются:</p>
+        <pre><code>web/models/bird_cnn.onnx   — веса BirdCNN
+web/audio-ml.js            — WAV, мел-спектрограмма, FFT
+web/vendor/ort/            — ONNX Runtime Web (WASM)</code></pre>
+        <p>Поэтому для демо-записей и для вашего файла вероятности считаются заново
+          в браузере. Проверить точность всех 23 записей можно локально:</p>
         <pre><code>python check_clips.py</code></pre>
-        <p>Скрипт прогоняет все записи демо и отдельно печатает точность по новым
-          и знакомым записям.</p>
-        <p>Этот сайт статический: предсказания для 23 записей посчитаны заранее
-          скриптом <code>scripts/build_demo.py</code> и лежат в <code>web/data/</code>.</p>
       </div>
+    </div>
+
+    <div class="card colab-card">
+      <div>
+        <h3>Google Colab — та же модель без обучения</h3>
+        <p>Ноутбук клонирует репозиторий, загружает готовый <code>model/bird_cnn.pt</code>,
+          проверяет его на 23 записях и разбирает вашу запись: топ-5, вероятности по времени,
+          спектрограмма и плеер. Дообучать модель не нужно.</p>
+      </div>
+      <a class="btn primary" href="https://colab.research.google.com/github/birdvoice-team/birdvoice/blob/main/colab/BirdVoice_inference.ipynb" target="_blank" rel="noopener">Открыть в Colab ↗</a>
     </div>
   </section>
 </main>
@@ -321,6 +384,8 @@ python app/server.py</code></pre>
   </div>
 </footer>
 
+<script src="vendor/ort/ort.wasm.min.js"></script>
+<script src="audio-ml.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

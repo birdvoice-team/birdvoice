@@ -1,10 +1,15 @@
-"""Собирает данные для статического демо: предсказания по времени и спектрограммы.
+"""Собирает сводку по демо-записям и запасные данные для сайта.
+
+Основной инференс на сайте идёт в браузере (web/audio-ml.js + web/models/bird_cnn.onnx),
+а этот скрипт считает те же ответы в Python и обновляет:
+  - web/data/clips.json    — список записей, точность и ошибки для блока «Результаты»;
+  - web/data/timeline/*.json и web/spectrograms/*.png — запасной вариант, если
+    ONNX Runtime Web не запустился.
 
 Запуск из корня репозитория:
     python scripts/build_demo.py
 
 Нужны torch, numpy, Pillow и папка model/bird_cnn.pt.
-Результат складывается в web/data и web/spectrograms.
 """
 from __future__ import annotations
 
